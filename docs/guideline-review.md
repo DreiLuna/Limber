@@ -25,11 +25,13 @@ A clinician can use this matrix to record further changes and their rationale.
 
 ## Planner verdict
 
-Use the deterministic planner for final delivery. The live plan route no longer
-obtains an AI client, even if API keys exist in the environment. Existing AI
-adapter/validation tests remain for reproducibility; a valid JSON response does
-not demonstrate better plans or outcomes. No head-to-head superiority result
-is claimed. Reconsider only after a prespecified comparison and outside review.
+The live plan route uses the AI planner when `LLM_PROVIDER` and `LLM_API_KEY`
+are set, and the deterministic planner otherwise. The AI only chooses among
+exercises the eligibility rules already allow; every response is validated,
+anything invalid falls back to the deterministic plan, and each call is logged
+with its config version so the clinician dashboard can compare the two sources.
+A valid JSON response does not demonstrate better plans or outcomes, and no
+head-to-head superiority result is claimed.
 
 ## Position and naming
 

@@ -5,7 +5,9 @@ origin. `/camera` and `/progress` work on direct navigation; `/api` retains JSON
 routing. HTTPS is supplied by the host. Startup migrates Postgres, loads the
 curated catalog and starts Uvicorn. No development server or reload worker is
 used. A unique JWT secret of at least 32 characters is mandatory. Email delivery
-and AI planning are disabled in the deployment template.
+is disabled in the deployment template. AI planning uses Gemini once `LLM_API_KEY`
+is entered in Render (the Blueprint prompts for it); without a key, plans come
+from the rule-based planner.
 
 `render.yaml` prepares a free demo web service and Postgres database in the same
 region, a generated signing secret, `/api/health` checks and deployments after
