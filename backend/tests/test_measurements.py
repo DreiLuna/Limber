@@ -95,16 +95,6 @@ def test_range_decline_and_side_mismatch_block_increase(client, seed):
         assert result["action"] == "continue" and reason in result["reasons"][0]
 
 
-def test_live_plan_creation_never_requests_ai(client, make_user, monkeypatch):
-    def unavailable():
-        pytest.fail("Final delivery must not call an AI provider")
-    monkeypatch.setattr("app.modules.ai.planner.get_planner_client", unavailable)
-    headers = make_user()
-    client.post("/api/assessments", headers=headers, json={"body_region": "knee", "pain_level": 5})
-    result = client.post("/api/plans", headers=headers)
-    assert result.status_code == 201 and result.json()["source"] == "fallback"
-
-
 @pytest.mark.parametrize("region,pain,exercise", [
     ("knee", 3, "Bodyweight_Squat"), ("knee", 5, "Seated_Knee_Extension"),
     ("shoulder", 5, "Wall_Press_Up"),

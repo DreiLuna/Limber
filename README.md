@@ -4,9 +4,10 @@ CSCI 5030 team project. A low-cost web app that gives people with minor lower ba
 knee, or ankle pain a structured exercise plan, tracks their recovery, and sends them to a
 licensed physical therapist when the rules say they need one.
 
-**Core idea:** eligibility and referral rules decide what is allowed; the deterministic
-planner selects exercises within those limits. Camera summaries and pain checks inform
-progress reviews. The live planner does not call an AI provider.
+**Core idea:** eligibility and referral rules decide what is allowed; the AI planner (when
+`LLM_PROVIDER`/`LLM_API_KEY` are set) or the deterministic planner selects exercises within
+those limits. Every AI plan is validated and logged, and anything invalid falls back to the
+deterministic planner. Camera summaries and pain checks inform progress reviews.
 
 ## Stack
 
@@ -137,6 +138,7 @@ docs/
 | Fallback: lowest difficulty, then most activity matches | `recommendation/filtering.py` | `test_filtering.py` |
 | AI output validation (ids, set/rep ranges, one-level change, intake values, numbers in explanations) | `ai/validation.py` | `test_ai_validation.py` |
 | Invalid or unavailable AI uses fallback | `ai/planner.py` | `test_ai_validation.py` |
+| Plan route uses a configured AI planner and logs each call | `plans/router.py` | `test_plan_ai.py` |
 | Weekly completion, average post-session pain, week change, missed sessions | `progress/metrics.py` | `test_progress_metrics.py` |
 | Reevaluation priority: refer, reduce, increase, reassess, continue | `reevaluation/rules.py` | `test_reevaluation.py` |
 | Users cannot access each other's records | `core/deps.py` + per-user queries | `test_api.py` |
@@ -203,6 +205,6 @@ side. Two full weeks of consistent measured movement and low pain are required b
 an automatic level increase; referral checks retain priority.
 
 See [camera workflow](docs/camera-lab.md), [published-guidance review and planner verdict](docs/guideline-review.md),
-and [hosted demo setup](docs/hosting.md). The historical AI adapter and validation tests
-remain in the repository, but are not part of live plan generation. The root Dockerfile
+and [hosted demo setup](docs/hosting.md). Plan creation uses the AI planner when it is
+configured and falls back to the deterministic planner otherwise. The root Dockerfile
 and Render Blueprint prepare deployment; they do not constitute a live hosted URL.
