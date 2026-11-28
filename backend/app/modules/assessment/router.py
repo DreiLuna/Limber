@@ -1,14 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
+from app.core.database import get_db, utcnow
 from app.core.deps import get_current_user
 from app.modules.assessment.eligibility import EligibilityService
 from app.modules.assessment.models import Assessment
 from app.modules.assessment.schemas import AssessmentCreate, AssessmentOut, EligibilityOut
 from app.modules.assessment.scope import check_scope
 from app.modules.catalog.models import Exercise
+from app.modules.model_config.service import get_active_config
+from app.modules.notifications.models import Notification
 from app.modules.plans.models import RecoveryPlan
 from app.modules.users.models import User
 
@@ -19,7 +21,8 @@ router = APIRouter(prefix="/assessments", tags=["assessment"])
 def create_assessment(
     body: AssessmentCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> Assessment:
-    result = check_scope(body.body_region, body.pain_level, list(body.red_flags))
+    config = get_active_config(db)
+    result = check_scope(body.body_region, body.pain_level, list(body.red_flags), config.thresholds)
     assessment = Assessment(
         user_id=user.id,
         body_region=body.body_region,
@@ -31,6 +34,7 @@ def create_assessment(
         in_scope=result.in_scope,
         referral_reasons=result.referral_reasons,
         starting_difficulty=result.starting_difficulty,
+        config_version_id=config.id,
     )
     db.add(assessment)
     if not result.in_scope:
@@ -39,6 +43,11 @@ def create_assessment(
             RecoveryPlan.user_id == user.id, RecoveryPlan.status == "active"
         )):
             plan.status = "referred"
+        # Match reevaluation: a stopped plan must not keep prompting exercise.
+        db.execute(delete(Notification).where(
+            Notification.user_id == user.id, Notification.kind == "reminder",
+            Notification.send_at >= utcnow(), Notification.read.is_(False),
+        ))
     db.commit()
     return assessment
 

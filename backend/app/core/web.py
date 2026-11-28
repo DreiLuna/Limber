@@ -9,7 +9,8 @@ from starlette.staticfiles import StaticFiles
 
 class SPAFiles(StaticFiles):
     async def get_response(self, path, scope):
-        if path == "api" or path.startswith("api/") or any(p.startswith(".") for p in Path(path).parts):
+        parts = Path(path).parts  # Starlette passes OS-specific separators (backslashes on Windows).
+        if parts[:1] == ("api",) or any(p.startswith(".") for p in parts):
             raise HTTPException(404)
         try:
             return await super().get_response(path, scope)

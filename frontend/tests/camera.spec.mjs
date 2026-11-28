@@ -2,6 +2,10 @@ import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/notifications", (route) => route.fulfill({ json: [] }));
+  // App loads the signed-in user's role before showing patient pages.
+  await page.route("**/api/users/me", (route) => route.fulfill({
+    json: { id: 1, email: "patient@example.test", display_name: "Test patient", role: "patient" },
+  }));
   await page.route("**/@mediapipe_tasks-vision.js*", (route) => route.fulfill({
     contentType: "application/javascript",
     body: `
