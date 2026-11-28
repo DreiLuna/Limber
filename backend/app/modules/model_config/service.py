@@ -113,6 +113,22 @@ class _AI(_Strict):
     max_difficulty_change: int = Field(ge=0, le=2)
 
 
+class _MeasuredProgress(_Strict):
+    weeks: int = Field(ge=1, le=12)
+    pain_at_most: int = Field(ge=0, le=10)
+    tracking_at_least: float = Field(ge=0, le=1)
+    range_at_least_degrees: float = Field(ge=0, le=180)
+    partials_at_most_ratio: float = Field(ge=0, le=1)
+    duration_at_least_seconds: float = Field(ge=0, le=1800)
+    completion_at_least: float = Field(ge=0, le=1)
+    range_drop_at_most_degrees: float = Field(ge=0, le=180)
+
+
+def default_measured_progress() -> dict[str, Any]:
+    """Versions saved before camera measurements existed fall back to the YAML gate."""
+    return copy.deepcopy(load_default_thresholds()["measured_progress"])
+
+
 class ThresholdsModel(_Strict):
     scope: _Scope
     difficulty_by_pain: list[_Band] = Field(min_length=1)
@@ -120,6 +136,7 @@ class ThresholdsModel(_Strict):
     plan: _Plan
     reevaluation: _Reevaluation
     ai: _AI
+    measured_progress: _MeasuredProgress = Field(default_factory=default_measured_progress, validate_default=True)
 
     @model_validator(mode="after")
     def _cross_checks(self) -> "ThresholdsModel":

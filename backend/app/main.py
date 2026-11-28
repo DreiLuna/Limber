@@ -9,9 +9,11 @@ from sqlalchemy.exc import SQLAlchemyError
 import app.models  # noqa: F401  (registers every table)
 from app.core.config import get_settings
 from app.core.database import SessionLocal
+from app.core.web import mount_frontend
 from app.modules.assessment.router import router as assessment_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.clinician.router import router as clinician_router
+from app.modules.measurements.router import router as measurements_router
 from app.modules.model_config.router import router as model_config_router
 from app.modules.model_config.service import ensure_seed_version
 from app.modules.notifications.email_reminders import run_email_reminder_worker
@@ -58,7 +60,7 @@ app.add_middleware(
 
 api = APIRouter(prefix="/api")
 for r in (users_router, assessment_router, catalog_router, plans_router,
-          sessions_router, progress_router, reevaluation_router, notifications_router,
+          sessions_router, measurements_router, progress_router, reevaluation_router, notifications_router,
           clinician_router, model_config_router):
     api.include_router(r)
 
@@ -69,3 +71,5 @@ def health() -> dict[str, str]:
 
 
 app.include_router(api)
+
+mount_frontend(app, get_settings().frontend_dist)
