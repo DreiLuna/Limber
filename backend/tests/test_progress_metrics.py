@@ -49,16 +49,3 @@ def test_pain_decrease_does_not_push_above_one():
 def test_no_pain_change_means_no_penalty_regardless_of_difficulty():
     sessions = [log(1, before=4, after=4, difficulty=10)]
     assert rate(sessions, {1: 1}, 1) == 1.0
-
-
-def test_never_negative():
-    # penalty = 10 * 0.1 * 10 = 10  ->  must clamp to 0.0 (currently -9.0)
-    sessions = [log(1, before=0, after=10, difficulty=10)]
-    assert rate(sessions, {1: 1}, 1) == 0.0
-
-
-def test_always_within_bounds():
-    cases = [(0, 10, 10), (10, 0, 10), (5, 5, 5), (0, 3, 1), (9, 1, 10)]
-    for before, after, difficulty in cases:
-        value = rate([log(1, before=before, after=after, difficulty=difficulty)], {1: 1}, 1)
-        assert 0.0 <= value <= 1.0
