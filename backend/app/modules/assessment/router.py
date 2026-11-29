@@ -6,7 +6,7 @@ from app.core.database import get_db, utcnow
 from app.core.deps import get_current_user
 from app.modules.assessment.eligibility import EligibilityService
 from app.modules.assessment.models import Assessment
-from app.modules.assessment.schemas import AssessmentCreate, AssessmentOut, EligibilityOut
+from app.modules.assessment.schemas import AssessmentCreate, AssessmentCreated, AssessmentOut, EligibilityOut
 from app.modules.assessment.scope import check_scope
 from app.modules.catalog.models import Exercise
 from app.modules.model_config.service import get_active_config
@@ -17,10 +17,10 @@ from app.modules.users.models import User
 router = APIRouter(prefix="/assessments", tags=["assessment"])
 
 
-@router.post("", response_model=AssessmentOut, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=AssessmentCreated, status_code=status.HTTP_201_CREATED)
 def create_assessment(
     body: AssessmentCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
-) -> Assessment:
+) -> AssessmentCreated:
     # Serialize assessment and plan creation for the same user.
     db.scalar(select(User.id).where(User.id == user.id).with_for_update())
     config = get_active_config(db)
@@ -45,6 +45,7 @@ def create_assessment(
         .with_for_update()
     )
     retired = False
+    retained = False
     for plan in active_plans:
         if not result.in_scope:
             plan.status = "referred"
@@ -53,6 +54,7 @@ def create_assessment(
             same_region = previous.body_region == assessment.body_region
             same_limits = set(previous.limitations) == set(assessment.limitations)
             if same_region and same_limits:
+                retained = True
                 continue
             plan.status = "superseded"
         retired = True
@@ -63,7 +65,8 @@ def create_assessment(
             Notification.send_at >= utcnow(), Notification.read.is_(False),
         ))
     db.commit()
-    return assessment
+    outcome = "retired" if retired else "retained" if retained else "none"
+    return AssessmentCreated(**AssessmentOut.model_validate(assessment).model_dump(), plan_outcome=outcome)
 
 
 @router.get("/latest", response_model=AssessmentOut)
