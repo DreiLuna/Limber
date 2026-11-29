@@ -25,6 +25,8 @@ router = APIRouter(prefix="/plans", tags=["plans"])
 @router.post("", response_model=PlanOut, status_code=status.HTTP_201_CREATED)
 def create_plan(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> RecoveryPlan:
     """Create a plan from the user's latest assessment: scope -> filter -> AI or fallback -> schedule."""
+    # Pair with assessment creation so a check-in cannot race plan activation.
+    db.scalar(select(User.id).where(User.id == user.id).with_for_update())
     latest_id = db.scalar(select(Assessment.id).where(
         Assessment.user_id == user.id,
     ).order_by(Assessment.id.desc()).limit(1))
