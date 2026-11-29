@@ -47,6 +47,53 @@ export default function IntakePage() {
   const [description, setDescription] = useState("");
   const [planRetired, setPlanRetired] = useState(false);
   const [referral, setReferral] = useState<(Assessment & { plan_outcome: string }) | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // A red flag or unsupported region will be referred no matter what, so skip the plan-only questions.
+  // The backend scope check still makes the actual decision.
+  const willRefer = redFlags.length > 0 || (region !== null && !(SUPPORTED_REGIONS as readonly string[]).includes(region));
+  const steps: Step[] = willRefer ? ["safety", "region", "pain", "review"] : ["safety", "region", "pain", "limits", "activities", "review"];
+  const index = steps.indexOf(step);
+  const next = () => setStep(steps[index + 1]);
+  const back = () => setStep(steps[index - 1]);
+
+  const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
+    set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
+  const canContinue = step === "safety" ? noFlags || redFlags.length > 0 : step === "region" ? region !== null : true;
+
+  async function submit() {
+    if (!region) return;
+    setBusy(true); setError(null);
+    try {
+      const a = await api.createAssessment({
+        body_region: region, pain_level: pain,
+        limitations: willRefer ? [] : limitations,
+        activity_difficulties: willRefer ? [] : activities,
+        red_flags: redFlags, description: description.trim() || undefined,
+      });
+      if (!a.in_scope) { setReferral(a); return; }
+      if (a.plan_outcome === "retired") { setPlanRetired(true); return; }
+      if (a.plan_outcome !== "retained") await api.createPlan();
+      navigate("/plan");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function generateUpdatedPlan() {
+    setBusy(true); setError(null);
+    try {
+      await api.createPlan();
+      navigate("/plan");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not generate an updated plan. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (planRetired) {
