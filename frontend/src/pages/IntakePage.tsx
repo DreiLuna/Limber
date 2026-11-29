@@ -45,41 +45,22 @@ export default function IntakePage() {
   const [limitations, setLimitations] = useState<string[]>([]);
   const [activities, setActivities] = useState<string[]>([]);
   const [description, setDescription] = useState("");
-  const [referral, setReferral] = useState<Assessment | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [planRetired, setPlanRetired] = useState(false);
+  const [referral, setReferral] = useState<(Assessment & { plan_outcome: string }) | null>(null);
+  }
 
-  // A red flag or unsupported region will be referred no matter what, so skip the plan-only questions.
-  // The backend scope check still makes the actual decision.
-  const willRefer = redFlags.length > 0 || (region !== null && !(SUPPORTED_REGIONS as readonly string[]).includes(region));
-  const steps: Step[] = willRefer ? ["safety", "region", "pain", "review"] : ["safety", "region", "pain", "limits", "activities", "review"];
-  const index = steps.indexOf(step);
-  const next = () => setStep(steps[index + 1]);
-  const back = () => setStep(steps[index - 1]);
-
-  const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
-    set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-
-  const canContinue = step === "safety" ? noFlags || redFlags.length > 0 : step === "region" ? region !== null : true;
-
-  async function submit() {
-    if (!region) return;
-    setBusy(true); setError(null);
-    try {
-      const a = await api.createAssessment({
-        body_region: region, pain_level: pain,
-        limitations: willRefer ? [] : limitations,
-        activity_difficulties: willRefer ? [] : activities,
-        red_flags: redFlags, description: description.trim() || undefined,
-      });
-      if (!a.in_scope) { setReferral(a); return; }
-      await api.createPlan();
-      navigate("/plan");
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
-    } finally {
-      setBusy(false);
-    }
+  if (planRetired) {
+    return (
+      <section className="mx-auto max-w-2xl space-y-4 rounded-2xl border bg-white p-6">
+        <h1 className="text-2xl font-semibold">Your previous plan was retired</h1>
+        <p className="text-slate-700">Your new check-in changed your body region or movement limitations. Generate a plan that uses your updated answers.</p>
+        {error && <p role="alert" className="text-red-800">{error}</p>}
+        <button type="button" disabled={busy} onClick={() => void generateUpdatedPlan()}
+          className="rounded-lg bg-teal-700 px-4 py-2 text-white disabled:opacity-50">
+          {busy ? "Generating…" : "Generate updated plan"}
+        </button>
+      </section>
+    );
   }
 
   if (referral) {
@@ -91,6 +72,7 @@ export default function IntakePage() {
           Based on your answers, a self-guided plan isn't the safe choice right now. A physical therapist can examine
           you in person and find the right treatment. We did not create an exercise plan.
         </p>
+        {referral.plan_outcome === "retired" && <p className="mb-4 font-medium">Your previous recovery plan is no longer active.</p>}
         <h2 className="mb-2 font-medium">Why we're recommending this</h2>
         <ul className="mb-6 list-disc space-y-1 pl-5 text-slate-700">
           {referral.referral_reasons.map((r) => <li key={r}>{referralText(r)}</li>)}
