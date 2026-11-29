@@ -29,6 +29,7 @@ def test_referral_retires_only_users_active_plan(client, make_user, referral):
     response = client.post("/api/assessments", headers=alice, json=referral)
     assert response.status_code == 201, response.text
     assert response.json()["in_scope"] is False
+    assert response.json()["plan_outcome"] == "retired"
     assert client.get("/api/plans/current", headers=alice).status_code == 404
     assert client.post("/api/plans", headers=alice).status_code == 409
     assert client.get("/api/plans/current", headers=bob).json()["id"] == plans[2]
@@ -121,10 +122,12 @@ def test_changed_in_scope_assessment_retires_old_plan(client, make_user, changes
 
     unchanged = client.post("/api/assessments", headers=headers, json=check_in)
     assert unchanged.status_code == 201
+    assert unchanged.json()["plan_outcome"] == "retained"
     assert client.get("/api/plans/current", headers=headers).json()["id"] == plan_id
 
     updated = client.post("/api/assessments", headers=headers, json={**check_in, **changes})
     assert updated.status_code == 201 and updated.json()["in_scope"]
+    assert updated.json()["plan_outcome"] == "retired"
     assert client.get("/api/plans/current", headers=headers).status_code == 404
     with SessionLocal() as db:
         old_plan = db.get(RecoveryPlan, plan_id)
