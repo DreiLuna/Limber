@@ -6,9 +6,9 @@ from sqlalchemy import delete, select
 
 from app.core.database import SessionLocal
 from app.modules.assessment.models import Assessment
-from app.modules.notifications import email_reminders
 from app.modules.measurements.models import MovementMeasurement
 from app.modules.measurements.schemas import SUPPORTED_EXERCISES
+from app.modules.notifications import email_reminders
 from app.modules.notifications.models import Notification
 from app.modules.plans.models import RecoveryPlan, ScheduledSession
 from app.modules.plans.scheduling import build_schedule
