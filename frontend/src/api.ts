@@ -45,7 +45,7 @@ export const api = {
       body: new URLSearchParams({ username: email, password }),
     }),
   createAssessment: (a: AssessmentCreate) =>
-    request<Assessment>("/assessments", { method: "POST", body: JSON.stringify(a) }),
+    request<Assessment & { plan_outcome: "none" | "retained" | "retired" }>("/assessments", { method: "POST", body: JSON.stringify(a) }),
   latestAssessment: () => request<Assessment>("/assessments/latest"),
   createPlan: () => request<Plan>("/plans", { method: "POST" }),
   currentPlan: () => request<Plan>("/plans/current"),

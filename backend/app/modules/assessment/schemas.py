@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -29,6 +30,10 @@ class AssessmentOut(BaseModel):
     referral_reasons: list[str]
     starting_difficulty: int | None
     created_at: datetime
+
+
+class AssessmentCreated(AssessmentOut):
+    plan_outcome: Literal["none", "retained", "retired"]
 
 
 class EligibilityOut(BaseModel):
