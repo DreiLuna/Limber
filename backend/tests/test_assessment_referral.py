@@ -108,3 +108,33 @@ def test_in_scope_reassessment_keeps_current_plan(client, make_user):
     assert current.json()["id"] == plan["id"]
     assert client.get("/api/notifications", headers=headers).json() == reminders
 
+
+
+@pytest.mark.parametrize("changes", [{"body_region": "shoulder"}, {"limitations": ["cannot_kneel"]}])
+def test_changed_in_scope_assessment_retires_old_plan(client, make_user, changes):
+    headers = make_user()
+    check_in = {"body_region": "knee", "pain_level": 5}
+    assert client.post("/api/assessments", headers=headers, json=check_in).status_code == 201
+    created = client.post("/api/plans", headers=headers)
+    assert created.status_code == 201, created.text
+    plan_id = created.json()["id"]
+
+    unchanged = client.post("/api/assessments", headers=headers, json=check_in)
+    assert unchanged.status_code == 201
+    assert client.get("/api/plans/current", headers=headers).json()["id"] == plan_id
+
+    updated = client.post("/api/assessments", headers=headers, json={**check_in, **changes})
+    assert updated.status_code == 201 and updated.json()["in_scope"]
+    assert client.get("/api/plans/current", headers=headers).status_code == 404
+    with SessionLocal() as db:
+        old_plan = db.get(RecoveryPlan, plan_id)
+        assert old_plan.status == "superseded"
+        assert old_plan.schedule
+        assert db.scalar(select(Notification).where(
+            Notification.user_id == old_plan.user_id, Notification.kind == "reminder",
+            Notification.read.is_(False), Notification.send_at >= utcnow(),
+        )) is None
+
+    replacement = client.post("/api/plans", headers=headers)
+    assert replacement.status_code == 201, replacement.text
+    assert replacement.json()["assessment_id"] == updated.json()["id"]
