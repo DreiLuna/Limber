@@ -84,4 +84,5 @@ def get_progress(user: User = Depends(get_current_user), db: Session = Depends(g
         "week_index": s.week_index, "completion_rate": s.completion_rate,
         "avg_post_pain": s.avg_post_pain, "max_session_pain": s.max_session_pain,
         "pain_change": s.pain_change, "missed_sessions": s.missed_sessions,
+        "pain_adjusted_completion": s.pain_adjusted_completion
     } for s in stats], explanation=explanation)

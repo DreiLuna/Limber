@@ -24,10 +24,10 @@ def test_weekly_stats():
     ]
     w0, w1, w2 = compute_weekly_stats(sessions, {0: 3, 1: 3, 2: 3})
 
-    assert (w0.completion_rate, w0.avg_post_pain, w0.max_session_pain, w0.missed_sessions) == (0.67, 5.0, 7, 1)
-    assert (w1.completion_rate, w1.avg_post_pain, w1.max_session_pain, w1.missed_sessions) == (1.0, 3.0, 3, 0)
-    assert (w2.completion_rate, w2.avg_post_pain, w2.max_session_pain, w2.missed_sessions) == (0.0, None, None, 3)
-    assert (w0.pain_change, w1.pain_change, w2.pain_change) == (0, 0, 0)
+    assert (w0.pain_adjusted_completion, w0.avg_post_pain, w0.max_session_pain, w0.missed_sessions) == (0.47, 5.0, 7, 1)
+    assert (w1.pain_adjusted_completion, w1.avg_post_pain, w1.max_session_pain, w1.missed_sessions) == (1.0, 3.0, 3, 0)
+    assert (w2.pain_adjusted_completion, w2.avg_post_pain, w2.max_session_pain, w2.missed_sessions) == (0.0, None, None, 3)
+    assert (w0.pain_change, w1.pain_change, w2.pain_change) == (None, -2.0, None)
 
 
 def test_completion_capped_at_one():
@@ -35,17 +35,18 @@ def test_completion_capped_at_one():
 
 # --- Pain adjustment --------------------------------------------------------
 
-def test_pain_increase_reduces_completion():
-    # base 1.0, change = 3, penalty = 3 * 0.1 * 2 = 0.6  ->  0.4
-    sessions = [log(1, before=2, after=5, difficulty=2)]
-    assert rate(sessions, {1: 1}, 1) == pytest.approx(0.4)
+def test_each_week_uses_its_own_sessions():
+    sessions = [log(0, before=2, after=8, difficulty=5), log(1, before=2, after=2, difficulty=1)]
+    w0, w1 = compute_weekly_stats(sessions, {0: 1, 1: 1})
+    assert w0.pain_adjusted_completion == pytest.approx(0.4)
+    assert w1.pain_adjusted_completion == 1.0
 
 
-def test_pain_decrease_does_not_push_above_one():
-    sessions = [log(1, before=6, after=2, difficulty=3)]
-    assert rate(sessions, {1: 1}, 1) == 1.0
+def test_no_sessions_does_not_crash():
+    (w,) = compute_weekly_stats([], {0: 3})
+    assert w.completion_rate == 0.0 and w.pain_adjusted_completion == 0.0
 
 
-def test_no_pain_change_means_no_penalty_regardless_of_difficulty():
-    sessions = [log(1, before=4, after=4, difficulty=10)]
-    assert rate(sessions, {1: 1}, 1) == 1.0
+def test_adjusted_never_negative():
+    (w,) = compute_weekly_stats([log(0, before=0, after=10, difficulty=5)], {0: 1})
+    assert w.pain_adjusted_completion == 0.0

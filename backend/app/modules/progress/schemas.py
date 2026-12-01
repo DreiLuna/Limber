@@ -8,6 +8,7 @@ class WeekStatsOut(BaseModel):
     max_session_pain: int | None
     pain_change: float | None
     missed_sessions: int
+    pain_adjusted_completion: float | None = None
 
 
 class ProgressOut(BaseModel):
