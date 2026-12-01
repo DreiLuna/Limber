@@ -26,7 +26,8 @@ def test_weekly_stats():
 
     assert (w0.pain_adjusted_completion, w0.avg_post_pain, w0.max_session_pain, w0.missed_sessions) == (0.47, 5.0, 7, 1)
     assert (w1.pain_adjusted_completion, w1.avg_post_pain, w1.max_session_pain, w1.missed_sessions) == (1.0, 3.0, 3, 0)
-    assert (w2.pain_adjusted_completion, w2.avg_post_pain, w2.max_session_pain, w2.missed_sessions) == (0.0, None, None, 3)
+    assert (w2.pain_adjusted_completion, w2.avg_post_pain, w2.max_session_pain, w2.missed_sessions) == (0.0, None, 
+                                                                                                        None, 3)
     assert (w0.pain_change, w1.pain_change, w2.pain_change) == (None, -2.0, None)
 
 
