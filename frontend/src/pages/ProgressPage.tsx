@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import MeasuredProgress from "../components/MeasuredProgress";
+import RecoveryCalendar from "../components/RecoveryCalendar";
+import SessionHistory from "../components/SessionHistory";
 import { ApiError, api } from "../api";
 import { RED_FLAGS, label, type Notification, type Plan, type Progress, type SessionLog } from "../types";
+
+const PainTrendChart = lazy(() => import("../components/PainTrendChart"));
 
 const today = () => {
   const date = new Date();
@@ -136,10 +140,12 @@ export default function ProgressPage() {
       .map((notice) => <p key={notice.id} className="rounded-lg bg-amber-50 p-4">{notice.message}</p>)}
     <p className="text-slate-600">There is no active recovery plan. Complete a new check-in to continue.</p>
     <a href="/intake" className="text-teal-800 underline">Open check-in</a>
-    {sessions.length > 0 && <section><h2 className="font-semibold">Saved session history</h2>
-      <ul>{sessions.map((session) => <li key={session.id} className="py-2 text-sm">
-        {dateLabel(session.performed_at)} · Pain {session.pain_before} → {session.pain_after}/10
-      </li>)}</ul></section>}
+    {sessions.length > 0 && <>
+      <Suspense fallback={<p role="status" className="text-sm text-slate-500">Loading pain chart…</p>}>
+        <PainTrendChart sessions={sessions} />
+      </Suspense>
+      <SessionHistory sessions={sessions} />
+    </>}
   </div>;
 
   return (
@@ -180,6 +186,11 @@ export default function ProgressPage() {
           </div>)}
         </div> : <p className="text-sm text-slate-500">Your weekly summary will appear after a session is due.</p>}
       </section>
+
+      <Suspense fallback={<p role="status" className="text-sm text-slate-500">Loading pain chart…</p>}>
+        <PainTrendChart sessions={sessions} />
+      </Suspense>
+      <RecoveryCalendar plan={plan} sessions={sessions} />
 
       <MeasuredProgress />
       <section className="rounded-xl bg-white p-5 shadow-sm" aria-labelledby="log-session-title">
@@ -235,13 +246,7 @@ export default function ProgressPage() {
         </li>)}</ul> : <p className="text-sm text-slate-500">{notificationTab === "alerts" ? "No alerts right now." : "No future reminders scheduled."}</p>}
       </section>
 
-      <section className="rounded-xl bg-white p-5 shadow-sm" aria-labelledby="history-title">
-        <h2 id="history-title" className="mb-3 text-lg font-semibold">Session history</h2>
-        {sessions.length ? <ul className="divide-y">{sessions.map((session) => <li key={session.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
-          <span>{dateLabel(session.performed_at)} · {session.completed ? "Completed" : "Missed"}</span>
-          <span className="text-slate-600">Pain {session.pain_before} → {session.pain_after}/10 · difficulty {session.perceived_difficulty}/5</span>
-        </li>)}</ul> : <p className="text-sm text-slate-500">No sessions logged yet.</p>}
-      </section>
+      <SessionHistory sessions={sessions} />
       <p className="text-xs text-slate-500">Plans are reviewed when you save a session. Weekly changes use completed weeks. A warning symptom or pain of 8/10 or higher before or after a session stops your plan and prompts you to contact a licensed physical therapist.</p>
     </div>
   );

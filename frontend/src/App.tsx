@@ -11,7 +11,7 @@ import LibraryPage from "./pages/LibraryPage";
 import PlanPage from "./pages/PlanPage";
 import ProgressPage from "./pages/ProgressPage";
 
-// The clinician dashboard (and its chart library) is only downloaded by clinicians.
+// Analytics chart code is split out and loaded only on the tracking or clinician pages.
 const OverviewPage = lazy(() => import("./clinician/OverviewPage"));
 const PatientsPage = lazy(() => import("./clinician/PatientsPage"));
 const PatientDetailPage = lazy(() => import("./clinician/PatientsPage").then((m) => ({ default: m.PatientDetailPage })));
