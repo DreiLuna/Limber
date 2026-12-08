@@ -138,3 +138,18 @@ def test_changed_in_scope_assessment_retires_old_plan(client, make_user, changes
     replacement = client.post("/api/plans", headers=headers)
     assert replacement.status_code == 201, replacement.text
     assert replacement.json()["assessment_id"] == updated.json()["id"]
+
+
+def test_camera_baseline_checks_eligibility_without_saving_intake(client, make_user):
+    headers = make_user()
+    endpoint = "/api/assessments/camera-baseline"
+    intake = {"body_region": "knee", "pain_level": 3}
+    response = client.post(endpoint, headers=headers, json=intake)
+    assert response.status_code == 200
+    assert response.json() == ["Bodyweight_Squat"]
+    for changes in ({"pain_level": 8}, {"red_flags": ["numbness"]}, {"body_region": "neck"}):
+        response = client.post(endpoint, headers=headers, json={**intake, **changes})
+        assert response.status_code == 200
+        assert response.json() == []
+    assert client.get("/api/assessments/latest", headers=headers).status_code == 404
+    assert client.get("/api/plans/current", headers=headers).status_code == 404
