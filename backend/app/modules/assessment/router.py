@@ -9,6 +9,7 @@ from app.modules.assessment.models import Assessment
 from app.modules.assessment.schemas import AssessmentCreate, AssessmentOut, EligibilityOut
 from app.modules.assessment.scope import check_scope
 from app.modules.catalog.models import Exercise
+from app.modules.measurements.schemas import SUPPORTED_EXERCISES
 from app.modules.model_config.service import get_active_config
 from app.modules.notifications.models import Notification
 from app.modules.plans.models import RecoveryPlan
@@ -64,6 +65,16 @@ def create_assessment(
         ))
     db.commit()
     return assessment
+
+
+@router.post("/camera-baseline", response_model=list[str])
+def camera_baseline_options(
+    body: AssessmentCreate, _user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> list[str]:
+    """Preview eligible camera exercises without saving an assessment."""
+    catalog = db.scalars(select(Exercise).where(Exercise.id.in_(SUPPORTED_EXERCISES))).all()
+    eligibility = EligibilityService(get_active_config(db).thresholds).evaluate(body, catalog)
+    return [exercise.id for exercise in eligibility.exercises]
 
 
 @router.get("/latest", response_model=AssessmentOut)
