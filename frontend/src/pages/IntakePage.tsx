@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api";
+import CameraPage from "./CameraPage";
+import { MOVEMENTS, type MovementId } from "../vision/movementTracker";
 import BodyMap from "../components/BodyMap";
 import {
   ACTIVITIES, LIMITATIONS, OTHER_REGIONS, RED_FLAGS, RED_FLAG_COPY, SUPPORTED_REGIONS,
   copy, referralText, type Assessment, type BodyRegion,
 } from "../types";
 
-type Step = "safety" | "region" | "pain" | "limits" | "activities" | "review";
+type Step = "safety" | "region" | "pain" | "limits" | "baseline" | "activities" | "review";
 
 const PAIN_WORDS = ["No pain", "Very mild", "Mild", "Mild", "Moderate", "Moderate", "Moderate", "Severe", "Severe", "Very severe", "Worst imaginable"];
 
@@ -48,13 +50,36 @@ export default function IntakePage() {
   const [referral, setReferral] = useState<Assessment | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [baselineOptions, setBaselineOptions] = useState<MovementId[]>([]);
+  const [showCamera, setShowCamera] = useState(false);
 
   // A red flag or unsupported region will be referred no matter what, so skip the plan-only questions.
   // The backend scope check still makes the actual decision.
   const willRefer = redFlags.length > 0 || (region !== null && !(SUPPORTED_REGIONS as readonly string[]).includes(region));
-  const steps: Step[] = willRefer ? ["safety", "region", "pain", "review"] : ["safety", "region", "pain", "limits", "activities", "review"];
+  const steps: Step[] = willRefer ? ["safety", "region", "pain", "review"] : ["safety", "region", "pain", "limits", ...(baselineOptions.length ? ["baseline" as const] : []), "activities", "review"];
   const index = steps.indexOf(step);
-  const next = () => setStep(steps[index + 1]);
+  async function next() {
+    if (step !== "limits" || !region) {
+      setStep(steps[index + 1]);
+      return;
+    }
+    setBusy(true);
+    setShowCamera(false);
+    let options: MovementId[] = [];
+    try {
+      const ids = await api.cameraBaselineOptions({
+        body_region: region, pain_level: pain, limitations, red_flags: redFlags,
+        activity_difficulties: [],
+      });
+      options = Object.keys(MOVEMENTS).filter((id): id is MovementId => ids.includes(id));
+    } catch {
+      // The optional camera check can be skipped when eligibility cannot be verified.
+    } finally {
+      setBaselineOptions(options);
+      setStep(options.length ? "baseline" : "activities");
+      setBusy(false);
+    }
+  }
   const back = () => setStep(steps[index - 1]);
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
@@ -188,6 +213,22 @@ export default function IntakePage() {
           </>
         )}
 
+        {step === "baseline" && baselineOptions.length > 0 && (
+          <>
+            <h1 className="text-2xl font-semibold">Baseline movement check</h1>
+            <p className="mb-4 mt-1 text-slate-500">
+              Optional. Use your camera to see an estimated joint-angle range and rep count before getting your plan.
+              Your results are for this check only.
+            </p>
+            {showCamera ? <CameraPage baselineOptions={baselineOptions} /> : (
+              <button type="button" onClick={() => setShowCamera(true)}
+                className="rounded-lg border border-teal-700 px-4 py-2 font-medium text-teal-700">
+                Open camera check
+              </button>
+            )}
+          </>
+        )}
+
         {step === "activities" && (
           <>
             <h1 className="text-2xl font-semibold">What's hard to do right now?</h1>
@@ -214,7 +255,7 @@ export default function IntakePage() {
                   ["activities", "Hard right now", activities.length ? activities.map(copy).join(", ") : "Nothing listed"],
                 ]),
               ] as [Step, string, string][]).map(([s, title, value]) => (
-                <button key={s} type="button" onClick={() => setStep(s)}
+                <button key={s} type="button" onClick={() => { setBaselineOptions([]); setShowCamera(false); setStep(s); }}
                   className="flex w-full justify-between gap-4 px-4 py-3 text-left hover:bg-slate-50">
                   <dt className="text-sm text-slate-500">{title}</dt>
                   <dd className="text-right text-sm font-medium">{value}</dd>
@@ -233,16 +274,16 @@ export default function IntakePage() {
 
         <div className="mt-8 flex items-center justify-between">
           {index > 0
-            ? <button type="button" onClick={back} className="rounded-lg px-4 py-2 text-slate-600 hover:bg-slate-100">Back</button>
+            ? <button type="button" onClick={back} disabled={busy} className="rounded-lg px-4 py-2 text-slate-600 hover:bg-slate-100">Back</button>
             : <Link to="/library" className="text-sm text-slate-500 hover:underline">Browse library instead</Link>}
           {step === "review"
             ? <button type="button" onClick={submit} disabled={busy}
                 className="rounded-lg bg-teal-700 px-6 py-2.5 font-medium text-white hover:bg-teal-800 disabled:opacity-50">
                 {busy ? "Building your plan..." : "Get my plan"}
               </button>
-            : <button type="button" onClick={next} disabled={!canContinue}
+            : <button type="button" onClick={next} disabled={!canContinue || busy}
                 className="rounded-lg bg-teal-700 px-6 py-2.5 font-medium text-white hover:bg-teal-800 disabled:opacity-40">
-                Continue
+                {busy ? "Checking…" : step === "baseline" && !showCamera ? "Skip camera check" : "Continue"}
               </button>}
         </div>
       </div>
