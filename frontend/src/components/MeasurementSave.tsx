@@ -18,6 +18,7 @@ export default function MeasurementSave({ summary, stopped }: { summary: () => M
     setError(""); setMessage("");
     const row = summary();
     if (!row) { setError("Track for at least one second before adding a result."); return; }
+    if ("practiceOnly" in MOVEMENTS[row.exercise_id]) { setError("This Camera Lab exercise is available for practice only."); return; }
     if (!plan?.items.some(p => p.exercise_id === row.exercise_id)) { setError("Practice only: this exercise is not in your active plan."); return; }
     setDrafts(current => [...current.filter(r => r.exercise_id !== row.exercise_id), row]);
     setMessage("Result added. Save with your pain check when finished.");
