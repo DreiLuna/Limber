@@ -1,6 +1,7 @@
 import type { Assessment, AssessmentCreate, Exercise, Notification, Plan, Progress, SessionCreate, SessionLog } from "./types";
 
 const TOKEN_KEY = "limber_token";
+export const PET_REFRESH_EVENT = "limber:pet-refresh";
 
 export const auth = {
   get token() {
@@ -59,9 +60,15 @@ export const api = {
   ),
   sessions: () => request<SessionLog[]>("/sessions"),
   logSession: (session: SessionCreate) =>
-    request<SessionLog>("/sessions", { method: "POST", body: JSON.stringify(session) }),
+    request<SessionLog>("/sessions", { method: "POST", body: JSON.stringify(session) }).then((log) => {
+      window.dispatchEvent(new Event(PET_REFRESH_EVENT)); // the Tomigotchi widget re-reads its state
+      return log;
+    }),
   me: () => request<{ id: number; email: string; display_name: string; role: string }>("/users/me"),
   notifications: () => request<Notification[]>("/notifications"),
   markNotificationRead: (id: number) =>
     request<Notification>(`/notifications/${id}/read`, { method: "POST" }),
+  pet: () => request<import("./types").Pet>("/pet"),
+  updatePet: (changes: { name?: string; species?: import("./types").PetSpecies }) =>
+    request<import("./types").Pet>("/pet", { method: "PATCH", body: JSON.stringify(changes) }),
 };

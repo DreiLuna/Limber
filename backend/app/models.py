@@ -5,6 +5,7 @@ from app.modules.catalog.models import Exercise  # noqa: F401
 from app.modules.measurements.models import MovementMeasurement  # noqa: F401
 from app.modules.model_config.models import ModelConfigVersion  # noqa: F401
 from app.modules.notifications.models import Notification  # noqa: F401
+from app.modules.pet.models import Pet  # noqa: F401
 from app.modules.plans.models import PlanItem, RecoveryPlan, ScheduledSession  # noqa: F401
 from app.modules.progress.models import ProgressRecord  # noqa: F401
 from app.modules.reevaluation.models import ReevaluationDecision  # noqa: F401
