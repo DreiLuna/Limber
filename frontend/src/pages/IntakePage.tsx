@@ -4,37 +4,13 @@ import { api, ApiError } from "../api";
 import CameraPage from "./CameraPage";
 import { MOVEMENTS, type MovementId } from "../vision/movementTracker";
 import BodyMap from "../components/BodyMap";
+import { Choice, PAIN_WORDS, PainScale, StepProgress } from "../components/ui";
 import {
   ACTIVITIES, LIMITATIONS, OTHER_REGIONS, RED_FLAGS, RED_FLAG_COPY, SUPPORTED_REGIONS,
   copy, referralText, type Assessment, type BodyRegion,
 } from "../types";
 
 type Step = "safety" | "region" | "pain" | "limits" | "baseline" | "activities" | "review";
-
-const PAIN_WORDS = ["No pain", "Very mild", "Mild", "Mild", "Moderate", "Moderate", "Moderate", "Severe", "Severe", "Very severe", "Worst imaginable"];
-
-function painColor(p: number) {
-  if (p <= 3) return "text-teal-700";
-  if (p <= 6) return "text-amber-600";
-  return "text-red-600";
-}
-
-function Choice({ selected, onClick, title, hint }: { selected: boolean; onClick: () => void; title: string; hint?: string }) {
-  return (
-    <button type="button" aria-pressed={selected} onClick={onClick}
-      className={`w-full rounded-xl border px-4 py-3 text-left transition-colors ${
-        selected ? "border-teal-600 bg-teal-50 ring-2 ring-teal-600/20" : "border-slate-200 bg-white hover:border-slate-300"}`}>
-      <span className="flex items-center gap-3">
-        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs ${
-          selected ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300"}`}>{selected && "✓"}</span>
-        <span>
-          <span className="block font-medium">{title}</span>
-          {hint && <span className="block text-sm text-slate-500">{hint}</span>}
-        </span>
-      </span>
-    </button>
-  );
-}
 
 export default function IntakePage() {
   const navigate = useNavigate();
@@ -134,15 +110,7 @@ export default function IntakePage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="mb-6">
-        <div className="mb-2 flex justify-between text-xs font-medium text-slate-500">
-          <span>Check-in</span>
-          <span>Step {index + 1} of {steps.length}</span>
-        </div>
-        <div className="h-2 rounded-full bg-slate-200">
-          <div className="h-2 rounded-full bg-teal-600 transition-all" style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
-        </div>
-      </div>
+      <div className="mb-6"><StepProgress label="Check-in" index={index} total={steps.length} /></div>
 
       <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         {step === "safety" && (
@@ -189,15 +157,8 @@ export default function IntakePage() {
         {step === "pain" && (
           <>
             <h1 className="text-2xl font-semibold">How much does it hurt right now?</h1>
-            <p className="mb-8 mt-1 text-slate-500">0 means no pain. 10 is the worst pain you can imagine.</p>
-            <div className="mb-6 text-center">
-              <span className={`text-6xl font-bold ${painColor(pain)}`}>{pain}</span>
-              <span className="text-2xl text-slate-400"> / 10</span>
-              <p className={`mt-1 font-medium ${painColor(pain)}`}>{PAIN_WORDS[pain]}</p>
-            </div>
-            <input type="range" min={0} max={10} value={pain} aria-label="Pain level"
-              onChange={(e) => setPain(+e.target.value)} className="w-full accent-teal-700" />
-            <div className="mt-1 flex justify-between text-xs text-slate-500"><span>No pain</span><span>Worst imaginable</span></div>
+            <p className="mb-6 mt-1 text-slate-500">0 means no pain. 10 is the worst pain you can imagine.</p>
+            <PainScale value={pain} onChange={setPain} label="Pain level" />
           </>
         )}
 

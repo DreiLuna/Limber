@@ -129,6 +129,7 @@ export default function App() {
               <NavLink to="/intake" className={navClass}>Check-in</NavLink>
               <NavLink to="/progress" className={navClass}>Progress</NavLink>
               <NavLink to="/camera" className={navClass}>Camera lab</NavLink>
+              <NavLink to="/library" className={navClass}>Library</NavLink>
               <div ref={notificationsRef} className="relative ml-auto">
                 <button
                   type="button"
@@ -170,11 +171,11 @@ export default function App() {
                       </li>)}</ul>}
                 </section>}
               </div>
-              <button onClick={signOut} className="ml-auto shrink-0 pl-3 text-sm text-slate-500 hover:underline">Sign out</button>
+              <button onClick={signOut} className="shrink-0 pl-2 text-sm text-slate-500 hover:underline">Sign out</button>
             </>
           )}
-          {!isClinician && <NavLink to="/library" className={`${navClass} ${token ? "" : "ml-auto"}`}>Library</NavLink>}
-          {!token && <Link to="/" className="ml-auto shrink-0 rounded-lg bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800">Sign in</Link>}
+          {!token && <NavLink to="/library" className={`${navClass} ml-auto`}>Library</NavLink>}
+          {!token && <Link to="/" className="shrink-0 rounded-lg bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800">Sign in</Link>}
         </nav>
       </header>
       <main className={`mx-auto ${wide ? "max-w-6xl" : "max-w-5xl"} px-4 py-8`}>

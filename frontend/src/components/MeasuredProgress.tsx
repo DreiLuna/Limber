@@ -16,7 +16,7 @@ export default function MeasuredProgress() {
   const x = (i: number) => times.length === 1 ? 300 : 55 + (times[i] - minTime) / Math.max(1, maxTime - minTime) * 490;
   const y = (i: number) => 170 - values[i] / maxValue * 135;
   const name = metric === "span" ? "Camera angle span (degrees)" : metric === "reps" ? "Completed cycles" : "Time in end position (seconds)";
-  return <section className="rounded-xl bg-white p-5 shadow-sm" aria-labelledby="measured-title">
+  return <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-labelledby="measured-title">
     <h2 id="measured-title" className="text-lg font-semibold">Measured movement over time</h2>
     <p className="mt-2 text-sm text-slate-600">Saved camera estimates, separated by exercise and side. Angle span is the observed 2D joint-angle range, not a clinical flexibility measurement. Low tracking quality can affect comparisons.</p>
     {error && <p role="alert">{error}</p>}
