@@ -46,6 +46,8 @@ export const api = {
     }),
   createAssessment: (a: AssessmentCreate) =>
     request<Assessment>("/assessments", { method: "POST", body: JSON.stringify(a) }),
+  cameraBaselineOptions: (a: AssessmentCreate) =>
+    request<string[]>("/assessments/camera-baseline", { method: "POST", body: JSON.stringify(a) }),
   latestAssessment: () => request<Assessment>("/assessments/latest"),
   createPlan: () => request<Plan>("/plans", { method: "POST" }),
   currentPlan: () => request<Plan>("/plans/current"),

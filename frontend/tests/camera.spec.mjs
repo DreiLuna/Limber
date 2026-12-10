@@ -11,7 +11,10 @@ test.beforeEach(async ({ page }) => {
     body: `
       export const FilesetResolver = { forVisionTasks: async () => ({}) };
       export const PoseLandmarker = {
-        createFromOptions: async () => {
+        createFromOptions: async (_, options) => {
+          const delegate = options.baseOptions.delegate;
+          window.cameraTest.delegates.push(delegate);
+          if (delegate === 'GPU' && window.cameraTest.gpuFails) throw new Error('GPU unavailable');
           if (window.cameraTest.modelFails) throw new Error('offline');
           if (window.cameraTest.delayModel) await new Promise(r => window.cameraTest.resolveModel = r);
           return {
@@ -24,7 +27,7 @@ test.beforeEach(async ({ page }) => {
   }));
   await page.addInitScript(() => {
     localStorage.setItem("limber_token", "local-browser-test");
-    window.cameraTest = { poses: [], starts: 0, stops: 0, closed: 0, denied: false, modelFails: false, delayModel: false };
+    window.cameraTest = { poses: [], delegates: [], starts: 0, stops: 0, closed: 0, denied: false, modelFails: false, delayModel: false };
     Object.defineProperty(navigator.mediaDevices, "getUserMedia", { value: async () => {
       window.cameraTest.starts++;
       if (window.cameraTest.denied) throw new DOMException("Denied", "NotAllowedError");
@@ -63,6 +66,13 @@ test("permission denial gives recovery instructions and allows retry", async ({ 
   await page.evaluate(() => { window.cameraTest.denied = false; });
   await page.getByRole("button", { name: "Start camera", exact: true }).click();
   await expect(page.getByText("Camera on · processed locally", { exact: true })).toBeVisible();
+});
+
+test("camera falls back to CPU if the GPU cannot initialize", async ({ page }) => {
+  await page.evaluate(() => { window.cameraTest.gpuFails = true; });
+  await page.getByRole("button", { name: "Start camera", exact: true }).click();
+  await expect(page.getByText("Camera on · processed locally", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => window.cameraTest.delegates)).toEqual(["GPU", "CPU"]);
 });
 
 test("model failure stops the opened camera", async ({ page }) => {
@@ -200,4 +210,28 @@ test("numeric result saves with pain check and reloads in measured progress",asy
   await expect(page.getByRole("heading",{name:"Measured movement over time"})).toBeVisible();
   await expect(page.getByRole("cell",{name:"1 / 8",exact:true})).toBeVisible();
   await expect(page.getByRole("img",{name:/Bodyweight squat, left/})).toBeVisible();
+});
+
+test("intake offers an optional eligible camera check before plan generation", async ({ page }) => {
+  await page.route("**/api/assessments/camera-baseline", route =>
+    route.fulfill({ json: ["Seated_Knee_Extension"] }));
+  await page.goto("/intake");
+  await page.getByRole("button", { name: "None of these" }).click();
+  const advance = page.getByRole("button", { name: "Continue", exact: true });
+  await advance.click();
+  await page.getByRole("button", { name: "Knee", exact: true }).click();
+  await advance.click();
+  await advance.click();
+  await advance.click();
+
+  await expect(page.getByRole("heading", { name: "Baseline movement check" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Skip camera check" })).toBeVisible();
+  await page.getByRole("button", { name: "Open camera check" }).click();
+  const movement = page.getByRole("combobox", { name: "Measured exercise" });
+  await expect(movement).toHaveValue("Seated_Knee_Extension");
+  await expect(movement.getByRole("option")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Add stopped result" })).toHaveCount(0);
+  expect(await page.evaluate(() => window.cameraTest.starts)).toBe(0);
+  await advance.click();
+  await expect(page.getByRole("heading", { name: "What's hard to do right now?" })).toBeVisible();
 });
