@@ -1,9 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import MeasuredProgress from "../components/MeasuredProgress";
 import RecoveryCalendar from "../components/RecoveryCalendar";
+import SessionCheckIn from "../components/SessionCheckIn";
 import SessionHistory from "../components/SessionHistory";
+import { Card, Notice, PageHeader, primaryButton, secondaryButton } from "../components/ui";
 import { ApiError, api } from "../api";
-import { RED_FLAGS, label, type Notification, type Plan, type Progress, type SessionLog } from "../types";
+import { type Notification, type Plan, type Progress, type SessionLog } from "../types";
 
 const PainTrendChart = lazy(() => import("../components/PainTrendChart"));
 
@@ -29,16 +31,9 @@ export default function ProgressPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [scheduledId, setScheduledId] = useState("");
-  const [completed, setCompleted] = useState(true);
-  const [painBefore, setPainBefore] = useState(3);
-  const [painAfter, setPainAfter] = useState(3);
-  const [difficulty, setDifficulty] = useState(3);
-  const [redFlags, setRedFlags] = useState<string[]>([]);
-  const [notes, setNotes] = useState("");
 
+  // Only the first load shows the loading screen; later refreshes keep the page (and the check-in state) mounted.
   const refresh = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
       const [logs, alerts] = await Promise.all([api.sessions(), api.notifications()]);
@@ -83,26 +78,6 @@ export default function ProgressPage() {
   const visibleNotifications = notificationTab === "alerts" ? alertNotifications : upcomingReminders;
   const unreadAlerts = alertNotifications.filter((n) => !n.read).length;
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true); setError(null); setSuccess(null);
-    try {
-      await api.logSession({
-        scheduled_session_id: scheduledId ? Number(scheduledId) : null,
-        completed, pain_before: painBefore, pain_after: painAfter,
-        perceived_difficulty: difficulty, new_red_flags: redFlags,
-        notes: notes.trim() || undefined,
-      });
-      setSuccess("Your session was saved and your progress has been updated.");
-      setRedFlags([]); setNotes(""); setScheduledId("");
-      await refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save this session.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function markRead(notification: Notification) {
     try {
       const updated = await api.markNotificationRead(notification.id);
@@ -131,44 +106,47 @@ export default function ProgressPage() {
   }
 
   if (loading) return <p role="status">Loading your progress…</p>;
-  if (!plan) return <div className="space-y-4">
-    <h1 className="text-2xl font-semibold">Progress</h1>
-    <MeasuredProgress />
-    {error && <p role="alert" className="text-red-800">{error}</p>}
-    {success && <p role="status">{success}</p>}
+  if (!plan) return <div className="space-y-6">
+    <PageHeader title="Progress" subtitle="Your session history and measured movement." />
+    {error && <Notice tone="error">{error}</Notice>}
+    {success && <Notice tone="success">{success}</Notice>}
     {notifications.filter((notice) => notice.kind === "referral" || notice.kind === "plan_update")
-      .map((notice) => <p key={notice.id} className="rounded-lg bg-amber-50 p-4">{notice.message}</p>)}
-    <p className="text-slate-600">There is no active recovery plan. Complete a new check-in to continue.</p>
-    <a href="/intake" className="text-teal-800 underline">Open check-in</a>
+      .map((notice) => <Notice key={notice.id} tone="warning">{notice.message}</Notice>)}
+    <Card className="text-center" aria-labelledby="no-plan-title">
+      <h2 id="no-plan-title" className="text-xl font-semibold">No active recovery plan</h2>
+      <p className="mx-auto mt-1 max-w-md text-slate-500">Complete a new check-in so we can build a plan that fits how you feel today.</p>
+      <a href="/intake" className={`mt-5 inline-block ${primaryButton}`}>Start a new check-in</a>
+    </Card>
     {sessions.length > 0 && <>
       <Suspense fallback={<p role="status" className="text-sm text-slate-500">Loading pain chart…</p>}>
         <PainTrendChart sessions={sessions} />
       </Suspense>
       <SessionHistory sessions={sessions} />
     </>}
+    <MeasuredProgress />
   </div>;
 
   return (
-    <div className="space-y-7">
-      <header>
-        <h1 className="text-2xl font-semibold">Progress &amp; session log</h1>
-        <p className="mt-1 text-slate-600">Track completed sessions and how your pain changes over time.</p>
-      </header>
+    <div className="space-y-6">
+      <PageHeader title="Progress" subtitle="Check in after each session and see how your pain changes over time.">
+        <div className="flex gap-2">
+          <button disabled={busy} onClick={() => void reviewPlan()} className={secondaryButton}>Review my plan</button>
+          <button onClick={() => void refresh()} className="rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">Refresh</button>
+        </div>
+      </PageHeader>
 
-      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-      {success && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{success}</p>}
+      {error && <Notice tone="error">{error}</Notice>}
+      {success && <Notice tone="success">{success}</Notice>}
 
-      <section className="rounded-xl bg-white p-5 shadow-sm" aria-labelledby="weekly-progress-title">
+      <SessionCheckIn available={availableSessions} onSaved={refresh} />
+
+      <Card aria-labelledby="weekly-progress-title">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div><h2 id="weekly-progress-title" className="text-lg font-semibold">Weekly progress</h2>
             <p className="text-sm text-slate-500">{progress?.explanation}</p></div>
-          <div className="flex gap-4">
-            <button disabled={busy} onClick={() => void reviewPlan()} className="text-sm text-teal-800 underline disabled:opacity-50">Review my plan</button>
-            <button onClick={() => void refresh()} className="text-sm text-teal-800 underline">Refresh</button>
-          </div>
         </div>
         {progress?.weeks.length ? <div className="space-y-4">
-          {progress.weeks.map((week) => <div key={week.week_index} className="rounded-lg border border-slate-100 p-4">
+          {progress.weeks.map((week) => <div key={week.week_index} className="rounded-xl border border-slate-200 p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-medium">Week {week.week_index + 1}</h3>
               <span className="text-sm text-slate-600">{Math.round(week.completion_rate * 100)}% complete · {week.missed_sessions} due</span>
@@ -185,7 +163,7 @@ export default function ProgressPage() {
             </div>
           </div>)}
         </div> : <p className="text-sm text-slate-500">Your weekly summary will appear after a session is due.</p>}
-      </section>
+      </Card>
 
       <Suspense fallback={<p role="status" className="text-sm text-slate-500">Loading pain chart…</p>}>
         <PainTrendChart sessions={sessions} />
@@ -193,39 +171,7 @@ export default function ProgressPage() {
       <RecoveryCalendar plan={plan} sessions={sessions} />
 
       <MeasuredProgress />
-      <section className="rounded-xl bg-white p-5 shadow-sm" aria-labelledby="log-session-title">
-        <h2 id="log-session-title" className="mb-1 text-lg font-semibold">Log a session</h2>
-        <p className="mb-4 text-sm text-slate-500">Record completion and pain so your weekly progress stays current.</p>
-        <form onSubmit={submit} className="space-y-4">
-          <label className="block text-sm font-medium">Scheduled session
-            <select className="mt-1 w-full rounded border bg-white px-3 py-2" value={scheduledId}
-              onChange={(e) => setScheduledId(e.target.value)}>
-              <option value="">Unscheduled / extra session</option>
-              {availableSessions.map((s) => <option key={s.id} value={s.id}>{dateLabel(s.scheduled_date)} · week {s.week_index + 1}</option>)}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={completed} onChange={(e) => setCompleted(e.target.checked)} /> I completed this session</label>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <label className="text-sm">Pain before <b>{painBefore}/10</b><input className="mt-2 block w-full" type="range" min={0} max={10} value={painBefore} onChange={(e) => setPainBefore(Number(e.target.value))} /></label>
-            <label className="text-sm">Pain after <b>{painAfter}/10</b><input className="mt-2 block w-full" type="range" min={0} max={10} value={painAfter} onChange={(e) => setPainAfter(Number(e.target.value))} /></label>
-            <label className="text-sm">Difficulty <b>{difficulty}/5</b><input className="mt-2 block w-full" type="range" min={1} max={5} value={difficulty} onChange={(e) => setDifficulty(Number(e.target.value))} /></label>
-          </div>
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium">New warning symptoms? Select any that apply</legend>
-            <div className="grid gap-2 sm:grid-cols-2">{RED_FLAGS.map((flag) => <label key={flag} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={redFlags.includes(flag)} onChange={() => setRedFlags((current) => current.includes(flag) ? current.filter((v) => v !== flag) : [...current, flag])} />{label(flag)}
-            </label>)}</div>
-          </fieldset>
-          <label className="block text-sm font-medium">Notes <span className="font-normal text-slate-500">(optional)</span>
-            <textarea className="mt-1 w-full rounded border px-3 py-2" rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </label>
-          <button disabled={busy} className="rounded bg-teal-700 px-5 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-50">
-            {busy ? "Saving…" : "Save session"}
-          </button>
-        </form>
-      </section>
-
-      <section className="rounded-xl bg-white p-5 shadow-sm" aria-labelledby="notifications-title">
+      <Card aria-labelledby="notifications-title">
         <h2 id="notifications-title" className="mb-3 text-lg font-semibold">Alerts &amp; reminders</h2>
         <div role="tablist" aria-label="Notification categories" className="mb-4 grid max-w-sm grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
           <button role="tab" aria-selected={notificationTab === "alerts"} onClick={() => setNotificationTab("alerts")}
@@ -244,7 +190,7 @@ export default function ProgressPage() {
             <p className="mt-1 text-xs text-slate-500">{dateLabel(notice.send_at)}</p>
           </div>{!notice.read && <button onClick={() => void markRead(notice)} className="text-sm text-teal-800 underline">Mark read</button>}</div>
         </li>)}</ul> : <p className="text-sm text-slate-500">{notificationTab === "alerts" ? "No alerts right now." : "No future reminders scheduled."}</p>}
-      </section>
+      </Card>
 
       <SessionHistory sessions={sessions} />
       <p className="text-xs text-slate-500">Plans are reviewed when you save a session. Weekly changes use completed weeks. A warning symptom or pain of 8/10 or higher before or after a session stops your plan and prompts you to contact a licensed physical therapist.</p>

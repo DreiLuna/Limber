@@ -20,7 +20,7 @@ export default function PainTrendChart({ sessions }: { sessions: SessionLog[] })
     }));
 
   return (
-    <section className="rounded-xl bg-white p-5 shadow-sm" aria-labelledby="pain-trend-title">
+    <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-labelledby="pain-trend-title">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 id="pain-trend-title" className="text-lg font-semibold">Pain before and after sessions</h2>

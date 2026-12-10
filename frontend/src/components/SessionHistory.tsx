@@ -31,7 +31,7 @@ export default function SessionHistory({ sessions }: { sessions: SessionLog[] })
   }), [sessions, dateFrom, dateTo, painMin, painMax, difficultyMin, difficultyMax]);
 
   return (
-    <section className="rounded-xl bg-white p-5 shadow-sm" aria-labelledby="history-title">
+    <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-labelledby="history-title">
       <h2 id="history-title" className="mb-3 text-lg font-semibold">Session history</h2>
       {sessions.length > 0 && <div className="mb-4 rounded-lg border border-slate-200 p-3">
         <h3 className="mb-2 text-sm font-medium">Filter sessions</h3>

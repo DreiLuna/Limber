@@ -43,7 +43,7 @@ export default function RecoveryCalendar({ plan, sessions }: { plan: Plan; sessi
   };
 
   return (
-    <section className="rounded-xl bg-white p-5 shadow-sm" aria-labelledby="recovery-calendar-title">
+    <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-labelledby="recovery-calendar-title">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="recovery-calendar-title" className="text-lg font-semibold">Recovery calendar</h2>
