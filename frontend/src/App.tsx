@@ -10,6 +10,7 @@ import IntakePage from "./pages/IntakePage";
 import LibraryPage from "./pages/LibraryPage";
 import PlanPage from "./pages/PlanPage";
 import ProgressPage from "./pages/ProgressPage";
+import TomigotchiWidget from "./components/TomigotchiWidget";
 
 // Analytics chart code is split out and loaded only on the tracking or clinician pages.
 const OverviewPage = lazy(() => import("./clinician/OverviewPage"));
@@ -197,6 +198,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      {token && role !== null && !isClinician && <TomigotchiWidget />}
     </div>
   );
 }

@@ -18,6 +18,7 @@ from app.modules.model_config.router import router as model_config_router
 from app.modules.model_config.service import ensure_seed_version
 from app.modules.notifications.email_reminders import run_email_reminder_worker
 from app.modules.notifications.router import router as notifications_router
+from app.modules.pet.router import router as pet_router
 from app.modules.plans.router import router as plans_router
 from app.modules.progress.router import router as progress_router
 from app.modules.reevaluation.router import router as reevaluation_router
@@ -61,7 +62,7 @@ app.add_middleware(
 api = APIRouter(prefix="/api")
 for r in (users_router, assessment_router, catalog_router, plans_router,
           sessions_router, measurements_router, progress_router, reevaluation_router, notifications_router,
-          clinician_router, model_config_router):
+          clinician_router, model_config_router, pet_router):
     api.include_router(r)
 
 

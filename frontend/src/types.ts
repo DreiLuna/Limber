@@ -131,3 +131,14 @@ export interface SavedMeasurement {
   hold_seconds: number; min_angle: number; max_angle: number;
   tracking_ratio: number; duration_seconds: number;
 }
+
+export type PetSpecies = "sprout" | "pup" | "blob";
+export type PetMood = "curious" | "thriving" | "happy" | "okay" | "sleepy" | "lonely";
+export type PetStage = "egg" | "baby" | "teen" | "adult";
+
+export interface Pet {
+  name: string; species: PetSpecies; xp: number; level: number;
+  xp_into_level: number; xp_per_level: number; stage: PetStage; mood: PetMood;
+  streak_days: number; days_since_session: number | null; last_fed_on: string | null;
+  message: string;
+}
